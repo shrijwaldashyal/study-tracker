@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teacher Dashboard — Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0c1117;--bg2:#131b25;--card:#182232;--card-h:#1e2d42;
+  --border:#263348;--text:#e4eaf2;--muted:#6b7f99;
+  --primary:#00d4aa;--primary-g:rgba(0,212,170,.12);
+  --accent:#ff8c42;--accent-g:rgba(255,140,66,.12);
+  --danger:#ff4757;--success:#2ed573;--warn:#ffa502;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:260px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;transition:transform .3s}
+.sidebar .logo{padding:1.5rem;display:flex;align-items:center;gap:.7rem;border-bottom:1px solid var(--border)}
+.sidebar .logo .icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--primary),#00b894);display:flex;align-items:center;justify-content:center;color:#0c1117;font-size:1rem}
+.sidebar .logo span{font-weight:600;font-size:1.1rem}
+.sidebar .profile-sec{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.8rem}
+.sidebar .profile-sec img,.sidebar .profile-sec .avatar{width:40px;height:40px;border-radius:12px;object-fit:cover}
+.avatar{background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1rem}
+.sidebar .profile-sec .info .name{font-size:.9rem;font-weight:500}
+.sidebar .profile-sec .info .role{font-size:.75rem;color:var(--primary);text-transform:uppercase;letter-spacing:.5px}
+.sidebar nav{flex:1;padding:1rem 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.7rem 1.5rem;color:var(--muted);font-size:.9rem;cursor:pointer;transition:all .2s;border-left:3px solid transparent;text-decoration:none}
+.nav-item:hover{color:var(--text);background:var(--primary-g)}
+.nav-item.active{color:var(--primary);background:var(--primary-g);border-left-color:var(--primary)}
+.nav-item i{width:20px;text-align:center;font-size:.85rem}
+.sidebar .logout-btn{padding:1rem 1.5rem;border-top:1px solid var(--border)}
+.sidebar .logout-btn a{display:flex;align-items:center;gap:.75rem;color:var(--danger);font-size:.9rem;text-decoration:none;transition:opacity .2s}
+.sidebar .logout-btn a:hover{opacity:.8}
+
+/* Main */
+.main{margin-left:260px;flex:1;padding:2rem;min-height:100vh}
+.page{display:none;animation:pgIn .4s ease}
+.page.active{display:block}
+@keyframes pgIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.page-header{margin-bottom:1.8rem}
+.page-header h1{font-size:1.6rem;font-weight:600}
+.page-header p{color:var(--muted);font-size:.9rem;margin-top:.2rem}
+
+/* Cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.3rem;transition:all .25s;position:relative;overflow:hidden}
+.stat-card:hover{border-color:var(--primary);transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.stat-card .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:.8rem}
+.stat-card .val{font-size:1.8rem;font-weight:700}
+.stat-card .lbl{font-size:.8rem;color:var(--muted);margin-top:.15rem}
+.stat-card::after{content:'';position:absolute;top:-50%;right:-50%;width:100%;height:100%;border-radius:50%;opacity:.04}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:1.2rem}
+.card h3{font-size:1.05rem;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.card h3 i{color:var(--primary)}
+
+/* Forms */
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.4px;font-weight:500}
+.fg input,.fg select,.fg textarea{width:100%;padding:.65rem .9rem;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;transition:border .2s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--primary)}
+.fg textarea{resize:vertical;min-height:80px}
+.fg select option{background:var(--bg)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+.btn{padding:.6rem 1.2rem;border:none;border-radius:10px;font-family:inherit;font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-p{background:var(--primary);color:#0c1117}.btn-p:hover{box-shadow:0 5px 20px rgba(0,212,170,.3);transform:translateY(-1px)}
+.btn-a{background:var(--accent);color:#fff}.btn-a:hover{box-shadow:0 5px 20px rgba(255,140,66,.3)}
+.btn-d{background:transparent;color:var(--danger);border:1px solid var(--danger)}.btn-d:hover{background:var(--danger);color:#fff}
+.btn-s{background:var(--bg2);color:var(--text);border:1px solid var(--border)}.btn-s:hover{border-color:var(--primary)}
+.btn-sm{padding:.4rem .8rem;font-size:.78rem}
+
+/* Table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.7rem .9rem;text-align:left;font-size:.85rem;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.3px;font-size:.75rem}
+tr:hover td{background:var(--primary-g)}
+
+/* Badge */
+.badge{padding:.2rem .6rem;border-radius:6px;font-size:.72rem;font-weight:600;display:inline-block}
+.badge-green{background:rgba(46,213,115,.15);color:var(--success)}
+.badge-red{background:rgba(255,71,87,.15);color:var(--danger)}
+.badge-yellow{background:rgba(255,165,2,.15);color:var(--warn)}
+
+/* Charts */
+.chart-box{position:relative;height:280px;margin-top:1rem}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:none;align-items:center;justify-content:center;animation:fadeIn .2s}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2rem;width:90%;max-width:600px;max-height:85vh;overflow-y:auto;animation:boxIn .3s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal h2{font-size:1.2rem;margin-bottom:1rem}
+
+/* Question builder */
+.q-block{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;position:relative}
+.q-block .q-num{font-size:.75rem;color:var(--primary);font-weight:600;margin-bottom:.5rem}
+.q-block .remove-q{position:absolute;top:.8rem;right:.8rem;color:var(--danger);cursor:pointer;font-size:.8rem}
+
+/* Behavior video */
+.vid-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.vid-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.vid-card video{width:100%;height:160px;object-fit:cover;background:#000}
+.vid-card .vid-info{padding:.8rem}
+.vid-card .vid-info .time{font-size:.75rem;color:var(--muted)}
+
+/* Toast */
+.toast-c{position:fixed;top:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.7rem 1.1rem;border-radius:10px;font-size:.85rem;display:flex;align-items:center;gap:.5rem;animation:toastIn .3s;box-shadow:0 8px 25px rgba(0,0,0,.4)}
+.toast.error{background:#2a1520;border:1px solid #5a2030;color:#ff6b7a}
+.toast.success{background:#0f2a1a;border:1px solid #1a5a30;color:var(--success)}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+.empty{text-align:center;padding:3rem;color:var(--muted)}
+.empty i{font-size:2.5rem;margin-bottom:.8rem;opacity:.4}
+.empty p{font-size:.9rem}
+
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .form-row{grid-template-columns:1fr}
+  .mob-toggle{display:flex!important}
+}
+.mob-toggle{display:none;position:fixed;top:1rem;left:1rem;z-index:200;width:40px;height:40px;background:var(--card);border:1px solid var(--border);border-radius:10px;align-items:center;justify-content:center;color:var(--text);cursor:pointer;font-size:1rem}
+</style>
+</head>
+<body>
+
+<div class="toast-c" id="toasts"></div>
+<button class="mob-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo"><div class="icon"><i class="fas fa-graduation-cap"></i></div><span>Study Tracker</span></div>
+  <div class="profile-sec">
+    <img id="sideAvatar" src="" class="avatar" alt="">
+    <div class="info"><div class="name" id="sideName"></div><div class="role">Teacher</div></div>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showPage('dashboard')"><i class="fas fa-th-large"></i>Dashboard</div>
+    <div class="nav-item" onclick="showPage('profile')"><i class="fas fa-user-circle"></i>Profile</div>
+    <div class="nav-item" onclick="showPage('courses')"><i class="fas fa-book"></i>Courses</div>
+    <div class="nav-item" onclick="showPage('materials')"><i class="fas fa-file-alt"></i>Materials</div>
+    <div class="nav-item" onclick="showPage('tests')"><i class="fas fa-clipboard-check"></i>Tests</div>
+    <div class="nav-item" onclick="showPage('results')"><i class="fas fa-chart-bar"></i>Test Results</div>
+    <div class="nav-item" onclick="showPage('behavior')"><i class="fas fa-eye"></i>Student Behavior</div>
+    <div class="nav-item" onclick="showPage('studyt')"><i class="fas fa-clock"></i>Study Time</div>
+  </nav>
+  <div class="logout-btn"><a href="/logout"><i class="fas fa-sign-out-alt"></i>Logout</a></div>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- Dashboard -->
+  <div class="page active" id="pg-dashboard">
+    <div class="page-header"><h1>Dashboard</h1><p>Overview of your teaching activity</p></div>
+    <div class="stats-grid" id="dashStats"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem">
+      <div class="card"><h3><i class="fas fa-chart-pie"></i>Recent Submissions</h3><div class="chart-box"><canvas id="recentChart"></canvas></div></div>
+      <div class="card"><h3><i class="fas fa-list"></i>Latest Activity</h3><div id="recentList" style="max-height:260px;overflow-y:auto"></div></div>
+    </div>
+  </div>
+
+  <!-- Profile -->
+  <div class="page" id="pg-profile">
+    <div class="page-header"><h1>Profile Settings</h1><p>Update your information and photo</p></div>
+    <div class="card" style="max-width:500px">
+      <form id="profileForm" onsubmit="saveProfile(event)">
+        <div style="display:flex;align-items:center;gap:1.2rem;margin-bottom:1.5rem">
+          <img id="profAvatar" src="" style="width:80px;height:80px;border-radius:16px;object-fit:cover;background:var(--bg)">
+          <div><div style="font-size:.9rem;margin-bottom:.4rem">Profile Photo</div>
+            <button type="button" class="btn btn-s btn-sm" onclick="document.getElementById('profImgInput').click()">Change Photo</button>
+            <input type="file" id="profImgInput" accept="image/*" style="display:none" onchange="previewProfImg(this)">
+          </div>
+        </div>
+        <div class="fg"><label>Name</label><input type="text" id="profName"></div>
+        <div class="fg"><label>Email</label><input type="email" id="profEmail"></div>
+        <button type="submit" class="btn btn-p">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Courses -->
+  <div class="page" id="pg-courses">
+    <div class="page-header"><h1>Courses</h1><p>Manage your courses and enrollment codes</p></div>
+    <div class="card">
+      <h3><i class="fas fa-plus-circle"></i>Add New Course</h3>
+      <form onsubmit="addCourse(event)">
+        <div class="form-row">
+          <div class="fg"><label>Subject</label><input type="text" id="cSubj" required></div>
+          <div class="fg"><label>Year</label><input type="text" id="cYear" placeholder="e.g. 2024" required></div>
+        </div>
+        <div class="form-row">
+          <div class="fg"><label>Semester</label><select id="cSem" required><option value="">Select...</option><option>1st</option><option>2nd</option><option>3rd</option><option>Summer</option></select></div>
+          <div class="fg"><label>Class</label><input type="text" id="cClass" placeholder="e.g. CS-A" required></div>
+        </div>
+        <div class="fg"><label>Unit (optional)</label><input type="text" id="cUnit" placeholder="e.g. Unit 1 - Introduction"></div>
+        <button type="submit" class="btn btn-p"><i class="fas fa-plus"></i>Create Course</button>
+      </form>
+    </div>
+    <div id="courseList"></div>
+  </div>
+
+  <!-- Materials -->
+  <div class="page" id="pg-materials">
+    <div class="page-header"><h1>Materials</h1><p>Upload PDFs and add resource links</p></div>
+    <div class="card">
+      <h3><i class="fas fa-upload"></i>Add Material</h3>
+      <form onsubmit="addMaterial(event)">
+        <div class="fg"><label>Course</label><select id="matCourse" required></select></div>
+        <div class="fg"><label>Title</label><input type="text" id="matTitle" required></div>
+        <div class="form-row">
+          <div class="fg"><label>Type</label><select id="matType" required onchange="toggleMatType()"><option value="pdf">PDF File</option><option value="url">URL Link</option></select></div>
+          <div class="fg" id="matFileGroup"><label>File</label><input type="file" id="matFile" accept=".pdf"></div>
+          <div class="fg hidden" id="matUrlGroup"><label>URL</label><input type="url" id="matUrl" placeholder="https://..."></div>
+        </div>
+        <button type="submit" class="btn btn-p"><i class="fas fa-plus"></i>Add Material</button>
+      </form>
+    </div>
+    <div class="card"><h3><i class="fas fa-folder-open"></i>All Materials</h3><div id="matList"></div></div>
+  </div>
+
+  <!-- Tests -->
+  <div class="page" id="pg-tests">
+    <div class="page-header"><h1>Tests</h1><p>Create and manage online assessments</p></div>
+    <div class="card">
+      <h3><i class="fas fa-edit"></i>Create New Test</h3>
+      <form onsubmit="createTest(event)">
+        <div class="form-row">
+          <div class="fg"><label>Course</label><select id="testCourse" required></select></div>
+          <div class="fg"><label>Title</label><input type="text" id="testTitle" required></div>
+        </div>
+        <div class="fg"><label>Duration (minutes)</label><input type="number" id="testDur" value="30" min="5"></div>
+        <div id="questionsContainer"></div>
+        <div style="display:flex;gap:.6rem;margin-top:.5rem">
+          <button type="button" class="btn btn-s" onclick="addQuestion()"><i class="fas fa-plus"></i>Add Question</button>
+          <button type="submit" class="btn btn-p"><i class="fas fa-save"></i>Create Test</button>
+        </div>
+      </form>
+    </div>
+    <div class="card"><h3><i class="fas fa-list-alt"></i>Your Tests</h3><div id="testList"></div></div>
+  </div>
+
+  <!-- Test Results -->
+  <div class="page" id="pg-results">
+    <div class="page-header"><h1>Test Results</h1><p>View student performance across tests</p></div>
+    <div class="card">
+      <h3><i class="fas fa-filter"></i>Select Test</h3>
+      <div class="fg"><select id="resultTestSel" onchange="loadResults()" style="max-width:400px"><option value="">Choose a test...</option></select></div>
+    </div>
+    <div id="resultsContent"></div>
+  </div>
+
+  <!-- Student Behavior -->
+  <div class="page" id="pg-behavior">
+    <div class="page-header"><h1>Student Behavior</h1><p>Monitor attention and activity during study sessions</p></div>
+    <div class="card">
+      <h3><i class="fas fa-users"></i>Select Student</h3>
+      <div class="fg"><select id="behavStudentSel" onchange="loadBehavior()" style="max-width:400px"><option value="">Choose a course first, then student...</option></select></div>
+      <div class="fg"><select id="behavCourseSel" onchange="loadBehaviorStudents()" style="max-width:400px"><option value="">Select course...</option></select></div>
+    </div>
+    <div id="behaviorContent"></div>
+  </div>
+
+  <!-- Study Time -->
+  <div class="page" id="pg-studyt">
+    <div class="page-header"><h1>Study Time Analytics</h1><p>See how much time students spend studying</p></div>
+    <div class="card">
+      <h3><i class="fas fa-clock"></i>Select Course</h3>
+      <div class="fg"><select id="studyCourseSel" onchange="loadStudyTime()" style="max-width:400px"><option value="">Choose a course...</option></select></div>
+    </div>
+    <div id="studyTimeContent"></div>
+  </div>
+
+</div>
+
+<!-- Modal for test results detail -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+const NAME = `{{ session.get('name','') }}`;
+const IMG = `{{ session.get('profile_img','') }}`;
+
+// Init sidebar profile
+document.getElementById('sideName').textContent = NAME;
+if(IMG){ document.getElementById('sideAvatar').src='/profiles/'+IMG; document.getElementById('profAvatar').src='/profiles/'+IMG; }
+document.getElementById('profName').value = NAME;
+document.getElementById('profEmail').value = '';
+
+let charts = {};
+
+function toast(msg,type='error'){
+  const c=document.getElementById('toasts'),d=document.createElement('div');
+  d.className=`toast ${type}`;d.innerHTML=`<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'}"></i>${msg}`;
+  c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateX(30px)';d.style.transition='all .3s';setTimeout(()=>d.remove(),300)},3500);
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((n,i)=>{
+    const pages=['dashboard','profile','courses','materials','tests','results','behavior','studyt'];
+    n.classList.toggle('active',pages[i]===id);
+  });
+  // Load data on page switch
+  if(id==='dashboard') loadDashboard();
+  if(id==='courses') loadCourses();
+  if(id==='materials') loadMaterialsPage();
+  if(id==='tests') loadTestsPage();
+  if(id==='results') loadResultsPage();
+  if(id==='behavior') loadBehaviorPage();
+  if(id==='studyt') loadStudyTimePage();
+  document.querySelector('.sidebar').classList.remove('open');
+}
+
+async function api(url,opts={}){
+  const r=await fetch(url,opts);
+  return r.json();
+}
+
+// ── Dashboard ──
+async function loadDashboard(){
+  const d=await api('/teacher/dashboard-stats');
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><div class="ic" style="background:var(--primary-g);color:var(--primary)"><i class="fas fa-book"></i></div><div class="val">${d.courses}</div><div class="lbl">Courses</div></div>
+    <div class="stat-card"><div class="ic" style="background:var(--accent-g);color:var(--accent)"><i class="fas fa-users"></i></div><div class="val">${d.students}</div><div class="lbl">Students</div></div>
+    <div class="stat-card"><div class="ic" style="background:rgba(46,213,115,.12);color:var(--success)"><i class="fas fa-file-alt"></i></div><div class="val">${d.materials}</div><div class="lbl">Materials</div></div>
+    <div class="stat-card"><div class="ic" style="background:rgba(255,165,2,.12);color:var(--warn)"><i class="fas fa-clipboard-check"></i></div><div class="val">${d.tests}</div><div class="lbl">Tests</div></div>`;
+  // Recent chart
+  if(charts.recent) charts.recent.destroy();
+  const ctx=document.getElementById('recentChart').getContext('2d');
+  const subs=d.recent.slice(0,8).reverse();
+  charts.recent=new Chart(ctx,{type:'bar',data:{
+    labels:subs.map(s=>s.name?s.name.split(' ')[0]:'?'),
+    datasets:[{label:'Score %',data:subs.map(s=>s.total?Math.round(s.score/s.total*100):0),
+      backgroundColor:'rgba(0,212,170,.6)',borderColor:'rgba(0,212,170,1)',borderWidth:1,borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100,ticks:{color:'#6b7f99'},grid:{color:'#1e2d42'}},x:{ticks:{color:'#6b7f99'},grid:{display:false}}},plugins:{legend:{display:false}}}});
+  // Recent list
+  document.getElementById('recentList').innerHTML = d.recent.length ? d.recent.map(s=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:.85rem">${s.name}</div><div style="font-size:.75rem;color:var(--muted)">${s.title}</div></div>
+      <span class="badge ${s.total&&s.score/s.total>=.5?'badge-green':'badge-red'}">${s.score}/${s.total}</span>
+    </div>`).join('') : '<div class="empty"><p>No submissions yet</p></div>';
+}
+
+// ── Profile ──
+function previewProfImg(inp){
+  if(inp.files&&inp.files[0]){const r=new FileReader();r.onload=e=>{document.getElementById('profAvatar').src=e.target.result};r.readAsDataURL(inp.files[0])}
+}
+async function saveProfile(e){
+  e.preventDefault();
+  const fd=new FormData();
+  fd.append('name',document.getElementById('profName').value);
+  fd.append('email',document.getElementById('profEmail').value);
+  const img=document.getElementById('profImgInput').files[0];
+  if(img) fd.append('profile_img',img);
+  const d=await api('/teacher/profile',{method:'POST',body:fd});
+  if(d.ok){toast('Profile updated','success');setTimeout(()=>location.reload(),800)}
+  else toast(d.msg||'Error');
+}
+
+// ── Courses ──
+async function loadCourses(){
+  const list=await api('/teacher/courses');
+  document.getElementById('courseList').innerHTML = list.length ? list.map(c=>`
+    <div class="card" style="border-left:3px solid var(--primary)">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div>
+          <h3 style="margin-bottom:.3rem">${c.subject}</h3>
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted)">
+            <span><i class="fas fa-calendar"></i> ${c.year}</span>
+            <span><i class="fas fa-layer-group"></i> ${c.semester}</span>
+            <span><i class="fas fa-chalkboard"></i> ${c.class_name}</span>
+            ${c.unit?`<span><i class="fas fa-cube"></i> ${c.unit}</span>`:''}
+          </div>
+          <div style="margin-top:.6rem"><span class="badge badge-green">Code: ${c.enroll_code}</span></div>
+        </div>
+        <button class="btn btn-d btn-sm" onclick="delCourse(${c.id})"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`).join('') : '<div class="empty"><i class="fas fa-book-open"></i><p>No courses yet. Create your first course above.</p></div>';
+}
+async function addCourse(e){
+  e.preventDefault();
+  const fd=new FormData();
+  fd.append('subject',document.getElementById('cSubj').value);
+  fd.append('year',document.getElementById('cYear').value);
+  fd.append('semester',document.getElementById('cSem').value);
+  fd.append('class_name',document.getElementById('cClass').value);
+  fd.append('unit',document.getElementById('cUnit').value);
+  const d=await api('/teacher/courses',{method:'POST',body:fd});
+  if(d.ok){toast('Course created','success');e.target.reset();loadCourses()}
+  else toast(d.msg||'Error');
+}
+async function delCourse(id){
+  await api('/teacher/courses/'+id+'/delete',{method:'DELETE'});
+  toast('Course deleted','success');loadCourses();
+}
+
+// ── Materials ──
+async function loadMaterialsPage(){
+  const courses=await api('/teacher/courses');
+  const sel=document.getElementById('matCourse');
+  sel.innerHTML=courses.map(c=>`<option value="${c.id}">${c.subject} — ${c.class_name}</option>`).join('');
+  loadMaterials();
+}
+async function loadMaterials(){
+  const cid=document.getElementById('matCourse').value;
+  if(!cid) return;
+  const mats=await api('/teacher/materials/'+cid);
+  document.getElementById('matList').innerHTML = mats.length ? `<div class="tbl-wrap"><table>
+    <thead><tr><th>Title</th><th>Type</th><th>Date</th><th>Actions</th></tr></thead>
+    <tbody>${mats.map(m=>`<tr>
+      <td>${m.title}</td>
+      <td><span class="badge ${m.mtype==='pdf'?'badge-green':'badge-yellow'}">${m.mtype.toUpperCase()}</span></td>
+      <td style="font-size:.8rem;color:var(--muted)">${m.created_at?.split('T')[0]||''}</td>
+      <td>${m.mtype==='url'?`<a href="${m.content}" target="_blank" class="btn btn-s btn-sm"><i class="fas fa-external-link-alt"></i></a>`:''}
+        <button class="btn btn-d btn-sm" onclick="delMaterial(${m.id})"><i class="fas fa-trash"></i></button></td>
+    </tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>No materials for this course</p></div>';
+}
+function toggleMatType(){
+  const t=document.getElementById('matType').value;
+  document.getElementById('matFileGroup').classList.toggle('hidden',t!=='pdf');
+  document.getElementById('matUrlGroup').classList.toggle('hidden',t!=='url');
+}
+async function addMaterial(e){
+  e.preventDefault();
+  const fd=new FormData();
+  fd.append('course_id',document.getElementById('matCourse').value);
+  fd.append('title',document.getElementById('matTitle').value);
+  fd.append('mtype',document.getElementById('matType').value);
+  if(fd.get('mtype')==='pdf'){const f=document.getElementById('matFile').files[0];if(!f){toast('Select a PDF file');return}fd.append('file',f)}
+  else{fd.append('url',document.getElementById('matUrl').value)}
+  const d=await api('/teacher/materials',{method:'POST',body:fd});
+  if(d.ok){toast('Material added','success');document.getElementById('matTitle').value='';loadMaterials()}
+  else toast(d.msg||'Error');
+}
+async function delMaterial(id){
+  await api('/teacher/materials/'+id+'/delete',{method:'DELETE'});
+  toast('Deleted','success');loadMaterials();
+}
+
+// ── Tests ──
+let questionCount=0;
+function addQuestion(){
+  questionCount++;
+  const c=document.getElementById('questionsContainer');
+  const div=document.createElement('div');
+  div.className='q-block';div.id='q_'+questionCount;
+  div.innerHTML=`<div class="q-num">Question ${questionCount}</div>
+    <button type="button" class="remove-q" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+    <div class="fg"><label>Question Text</label><input type="text" class="q-text" required></div>
+    <div class="form-row"><div class="fg"><label>Option A</label><input type="text" class="q-opt-a" required></div><div class="fg"><label>Option B</label><input type="text" class="q-opt-b" required></div></div>
+    <div class="form-row"><div class="fg"><label>Option C</label><input type="text" class="q-opt-c" required></div><div class="fg"><label>Option D</label><input type="text" class="q-opt-d" required></div></div>
+    <div class="fg"><label>Correct Answer</label><select class="q-correct" required><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></div>`;
+  c.appendChild(div);
+}
+async function loadTestsPage(){
+  const courses=await api('/teacher/courses');
+  document.getElementById('testCourse').innerHTML=courses.map(c=>`<option value="${c.id}">${c.subject} — ${c.class_name}</option>`).join('');
+  loadTests();
+}
+async function loadTests(){
+  const cid=document.getElementById('testCourse').value;
+  if(!cid) return;
+  const tests=await api('/teacher/tests/'+cid);
+  document.getElementById('testList').innerHTML = tests.length ? tests.map(t=>{
+    const qs=JSON.parse(t.questions);
+    return `<div class="card" style="border-left:3px solid var(--accent)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h3 style="margin-bottom:.2rem">${t.title}</h3>
+          <div style="font-size:.82rem;color:var(--muted)">${qs.length} questions · ${t.duration_min} min · ${t.created_at?.split('T')[0]||''}</div></div>
+        <button class="btn btn-s btn-sm" onclick="viewTestResults(${t.id})"><i class="fas fa-chart-bar"></i>Results</button>
+      </div></div>`}).join('') : '<div class="empty"><p>No tests for this course</p></div>';
+}
+async function createTest(e){
+  e.preventDefault();
+  const blocks=document.querySelectorAll('.q-block');
+  if(!blocks.length){toast('Add at least one question');return}
+  const questions=[];
+  blocks.forEach(b=>{
+    questions.push({question:b.querySelector('.q-text').value,
+      options:[b.querySelector('.q-opt-a').value,b.querySelector('.q-opt-b').value,b.querySelector('.q-opt-c').value,b.querySelector('.q-opt-d').value],
+      correct:parseInt(b.querySelector('.q-correct').value)});
+  });
+  const fd=new FormData();
+  fd.append('course_id',document.getElementById('testCourse').value);
+  fd.append('title',document.getElementById('testTitle').value);
+  fd.append('duration',document.getElementById('testDur').value);
+  fd.append('questions',JSON.stringify(questions));
+  const d=await api('/teacher/tests',{method:'POST',body:fd});
+  if(d.ok){toast('Test created','success');document.getElementById('testTitle').value='';document.getElementById('questionsContainer').innerHTML='';questionCount=0;loadTests()}
+  else toast(d.msg||'Error');
+}
+
+// ── Test Results ──
+async function loadResultsPage(){
+  const courses=await api('/teacher/courses');
+  let opts='<option value="">Choose a test...</option>';
+  for(const c of courses){
+    const tests=await api('/teacher/tests/'+c.id);
+    tests.forEach(t=>{opts+=`<option value="${t.id}">${c.subject}: ${t.title}</option>`});
+  }
+  document.getElementById('resultTestSel').innerHTML=opts;
+}
+async function loadResults(){
+  const tid=document.getElementById('resultTestSel').value;
+  if(!tid){document.getElementById('resultsContent').innerHTML='';return}
+  const d=await api('/teacher/tests/'+tid+'/results');
+  const subs=d.submissions, test=d.test;
+  let html=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem">
+    <div class="card"><h3><i class="fas fa-chart-bar"></i>Score Distribution</h3><div class="chart-box"><canvas id="resultBarChart"></canvas></div></div>
+    <div class="card"><h3><i class="fas fa-chart-pie"></i>Performance Overview</h3><div class="chart-box"><canvas id="resultPieChart"></canvas></div></div>
+  </div>
+  <div class="card"><h3><i class="fas fa-table"></i>Detailed Results (${subs.length} submissions)</h3>
+    <div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
+    <tbody>${subs.map(s=>`<tr><td>${s.name}</td><td>${s.score}/${s.total}</td>
+      <td><span class="badge ${s.total&&s.score/s.total>=.5?'badge-green':'badge-red'}">${s.total?Math.round(s.score/s.total*100):0}%</span></td>
+      <td style="font-size:.8rem;color:var(--muted)">${s.submitted_at?.split('T')[0]||''}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  if(!subs.length) html='<div class="empty"><i class="fas fa-chart-bar"></i><p>No submissions yet for this test</p></div>';
+  document.getElementById('resultsContent').innerHTML=html;
+  if(subs.length){
+    if(charts.resBar) charts.resBar.destroy();
+    if(charts.resPie) charts.resPie.destroy();
+    const labels=subs.map(s=>s.name?s.name.split(' ')[0]:'?');
+    const pcts=subs.map(s=>s.total?Math.round(s.score/s.total*100):0);
+    charts.resBar=new Chart(document.getElementById('resultBarChart'),{type:'bar',data:{
+      labels,datasets:[{label:'Score %',data:pcts,backgroundColor:pcts.map(p=>p>=50?'rgba(0,212,170,.7)':'rgba(255,71,87,.7)'),borderRadius:6}]},
+      options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,max:100,ticks:{color:'#6b7f99'},grid:{color:'#1e2d42'}},x:{ticks:{color:'#6b7f99'},grid:{display:false}}},plugins:{legend:{display:false}}}});
+    let excellent=0,good=0,poor=0;
+    pcts.forEach(p=>{if(p>=75)excellent++;else if(p>=50)good++;else poor++});
+    charts.resPie=new Chart(document.getElementById('resultPieChart'),{type:'doughnut',data:{
+      labels:['Excellent (75%+)','Good (50-74%)','Below 50%'],
+      datasets:[{data:[excellent,good,poor],backgroundColor:['rgba(0,212,170,.8)','rgba(255,165,2,.8)','rgba(255,71,87,.8)'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#6b7f99',padding:12,font:{size:12}}}}}});
+  }
+}
+
+// ── Behavior ──
+async function loadBehaviorPage(){
+  const courses=await api('/teacher/courses');
+  document.getElementById('behavCourseSel').innerHTML='<option value="">Select course...</option>'+courses.map(c=>`<option value="${c.id}">${c.subject} — ${c.class_name}</option>`).join('');
+}
+async function loadBehaviorStudents(){
+  const cid=document.getElementById('behavCourseSel').value;
+  if(!cid) return;
+  const students=await api('/teacher/students/'+cid);
+  document.getElementById('behavStudentSel').innerHTML='<option value="">Choose student...</option>'+students.map(s=>`<option value="${s.id}">${s.name} (${s.username})</option>`).join('');
+  document.getElementById('behaviorContent').innerHTML='';
+}
+async function loadBehavior(){
+  const sid=document.getElementById('behavStudentSel').value;
+  if(!sid) return;
+  const d=await api('/teacher/student/'+sid+'/behavior');
+  const caps=d.captures, stud=d.student;
+  if(!caps.length){document.getElementById('behaviorContent').innerHTML='<div class="empty"><i class="fas fa-video"></i><p>No behavior captures for this student yet</p></div>';return}
+  document.getElementById('behaviorContent').innerHTML=`
+    <div class="card"><h3><i class="fas fa-user"></i>${stud?.name||'Student'} — Captures</h3>
+      <div class="vid-grid">${caps.map(c=>`<div class="vid-card">
+        <video controls preload="metadata" src="/captures/${c.video_path}"></video>
+        <div class="vid-info">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="badge ${c.status==='active'?'badge-green':c.status==='low'?'badge-yellow':'badge-red'}">${c.status.toUpperCase()}</span>
+            <span style="font-size:.82rem;color:var(--muted)">Attention: ${Math.round(c.attention)}%</span>
+          </div>
+          <div class="time">${c.captured_at?.replace('T',' ')||''} ${c.subject?'— '+c.subject:''}</div>
+        </div></div>`).join('')}
+      </div></div>`;
+}
+
+// ── Study Time ──
+async function loadStudyTimePage(){
+  const courses=await api('/teacher/courses');
+  document.getElementById('studyCourseSel').innerHTML='<option value="">Choose a course...</option>'+courses.map(c=>`<option value="${c.id}">${c.subject} — ${c.class_name}</option>`).join('');
+}
+async function loadStudyTime(){
+  const cid=document.getElementById('studyCourseSel').value;
+  if(!cid) return;
+  const stats=await api('/teacher/study-stats/'+cid);
+  document.getElementById('studyTimeContent').innerHTML=stats.length?
+    `<div class="card"><h3><i class="fas fa-chart-bar"></i>Student Study Time</h3><div class="chart-box"><canvas id="studyTimeChart"></canvas></div></div>`:
+    '<div class="empty"><i class="fas fa-clock"></i><p>No study data for this course yet</p></div>';
+  if(stats.length){
+    if(charts.studyTime) charts.studyTime.destroy();
+    const labels=stats.map(s=>s.name?s.name.split(' ')[0]:'?');
+    const data=stats.map(s=>Math.round(s.total_time/60));
+    charts.studyTime=new Chart(document.getElementById('studyTimeChart'),{type:'bar',data:{
+      labels,datasets:[{label:'Minutes',data,backgroundColor:'rgba(255,140,66,.7)',borderColor:'rgba(255,140,66,1)',borderWidth:1,borderRadius:6}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{beginAtZero:true,ticks:{color:'#6b7f99'},grid:{color:'#1e2d42'}},y:{ticks:{color:'#6b7f99'},grid:{display:false}}},plugins:{legend:{display:false}}}});
+  }
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>

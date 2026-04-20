@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Tracker — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --bg:#0c1117;--bg2:#131b25;--card:#182232;--card-h:#1e2d42;
+  --border:#263348;--text:#e4eaf2;--muted:#6b7f99;
+  --primary:#00d4aa;--primary-g:rgba(0,212,170,.12);
+  --accent:#ff8c42;--accent-g:rgba(255,140,66,.12);
+  --danger:#ff4757;--success:#2ed573;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+/* Animated background */
+.bg-anim{position:fixed;inset:0;z-index:0;overflow:hidden}
+.bg-anim .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.25;animation:orbFloat 12s ease-in-out infinite alternate}
+.bg-anim .orb:nth-child(1){width:500px;height:500px;background:var(--primary);top:-10%;left:-10%;animation-delay:0s}
+.bg-anim .orb:nth-child(2){width:400px;height:400px;background:var(--accent);bottom:-15%;right:-8%;animation-delay:-4s}
+.bg-anim .orb:nth-child(3){width:300px;height:300px;background:#7c3aed;top:50%;left:60%;animation-delay:-8s}
+@keyframes orbFloat{0%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,-40px) scale(1.15)}100%{transform:translate(-30px,50px) scale(.9)}}
+
+.login-wrap{position:relative;z-index:1;display:flex;min-height:100vh}
+/* Left panel */
+.left-panel{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3rem;position:relative}
+.left-panel h1{font-size:3rem;font-weight:700;margin-bottom:.5rem;
+  background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.left-panel p{color:var(--muted);font-size:1.1rem;max-width:400px;text-align:center;line-height:1.7}
+.feature-list{margin-top:2.5rem;display:flex;flex-direction:column;gap:1rem}
+.feature-list .feat{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.95rem;opacity:0;animation:fadeUp .5s ease forwards}
+.feature-list .feat:nth-child(1){animation-delay:.2s}
+.feature-list .feat:nth-child(2){animation-delay:.4s}
+.feature-list .feat:nth-child(3){animation-delay:.6s}
+.feature-list .feat:nth-child(4){animation-delay:.8s}
+.feat i{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--primary-g);color:var(--primary);font-size:.9rem}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}from{opacity:0;transform:translateY(15px)}}
+
+/* Right panel */
+.right-panel{flex:1;display:flex;justify-content:center;align-items:center;padding:2rem}
+.form-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2.5rem;width:100%;max-width:440px;
+  box-shadow:0 25px 60px rgba(0,0,0,.4);opacity:0;animation:boxIn .6s ease .3s forwards}
+@keyframes boxIn{to{opacity:1;transform:translateY(0)}from{opacity:0;transform:translateY(30px)}}
+.form-box h2{font-size:1.6rem;font-weight:600;margin-bottom:.3rem}
+.form-box .sub{color:var(--muted);font-size:.9rem;margin-bottom:1.8rem}
+.tabs{display:flex;gap:0;margin-bottom:1.8rem;background:var(--bg2);border-radius:12px;padding:4px}
+.tab-btn{flex:1;padding:.6rem;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:.9rem;font-weight:500;
+  border-radius:10px;cursor:pointer;transition:all .25s}
+.tab-btn.active{background:var(--primary);color:#0c1117;font-weight:600}
+
+.form-group{margin-bottom:1.2rem}
+.form-group label{display:block;font-size:.8rem;font-weight:500;color:var(--muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select{width:100%;padding:.75rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:inherit;font-size:.95rem;outline:none;transition:border .25s}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary)}
+.form-group select option{background:var(--bg2);color:var(--text)}
+
+.profile-upload{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem}
+.avatar-preview{width:64px;height:64px;border-radius:16px;background:var(--bg2);border:2px dashed var(--border);
+  display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.5rem;overflow:hidden;flex-shrink:0;transition:border .25s}
+.avatar-preview img{width:100%;height:100%;object-fit:cover}
+.profile-upload:hover .avatar-preview{border-color:var(--primary)}
+.profile-upload .upload-text{font-size:.85rem;color:var(--muted)}
+.profile-upload .upload-text span{color:var(--primary);cursor:pointer;text-decoration:underline}
+
+.submit-btn{width:100%;padding:.85rem;background:linear-gradient(135deg,var(--primary),#00b894);border:none;border-radius:12px;
+  color:#0c1117;font-family:inherit;font-size:1rem;font-weight:600;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,212,170,.3)}
+.submit-btn:active{transform:translateY(0)}
+
+.hidden{display:none!important}
+
+/* Toast */
+.toast-container{position:fixed;top:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.6rem}
+.toast{padding:.8rem 1.2rem;border-radius:12px;font-size:.9rem;font-weight:500;display:flex;align-items:center;gap:.6rem;
+  animation:toastIn .35s ease;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:360px}
+.toast.error{background:#2a1520;border:1px solid #5a2030;color:#ff6b7a}
+.toast.success{background:#0f2a1a;border:1px solid #1a5a30;color:var(--success)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{to{opacity:0;transform:translateX(40px)}}
+
+@media(max-width:800px){
+  .left-panel{display:none}
+  .right-panel{flex:1}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-anim">
+  <div class="orb"></div><div class="orb"></div><div class="orb"></div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<div class="login-wrap">
+  <div class="left-panel">
+    <h1>Study Tracker</h1>
+    <p>Comprehensive study management with real-time progress tracking, online assessments, and behavioral analytics.</p>
+    <div class="feature-list">
+      <div class="feat"><i class="fas fa-chart-line"></i>Real-time study time analytics with visual graphs</div>
+      <div class="feat"><i class="fas fa-file-pdf"></i>PDF materials and resource link management</div>
+      <div class="feat"><i class="fas fa-clipboard-check"></i>Online tests with instant score visualization</div>
+      <div class="feat"><i class="fas fa-eye"></i>Smart attention tracking during study sessions</div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="form-box">
+      <h2>Welcome</h2>
+      <p class="sub">Sign in to continue to your dashboard</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+        <button class="tab-btn" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="l_user" placeholder="Enter username" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="l_pass" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="submit-btn">Sign In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="r_name" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="r_user" placeholder="Choose a username" required>
+        </div>
+        <div class="form-group">
+          <label>Email (optional)</label>
+          <input type="email" id="r_email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="r_pass" placeholder="Create password" required>
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="r_role" required>
+            <option value="">Select role...</option>
+            <option value="teacher">Teacher</option>
+            <option value="student">Student</option>
+          </select>
+        </div>
+        <div class="profile-upload">
+          <div class="avatar-preview" id="avatarPreview"><i class="fas fa-user"></i></div>
+          <div class="upload-text"><span onclick="document.getElementById('r_img').click()">Upload profile photo</span><br>Optional — PNG, JPG</div>
+          <input type="file" id="r_img" accept="image/*" style="display:none" onchange="previewAvatar(this)">
+        </div>
+        <button type="submit" class="submit-btn">Create Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active', (t==='login'&&i===0)||(t==='register'&&i===1));
+  });
+  document.getElementById('loginForm').classList.toggle('hidden', t!=='login');
+  document.getElementById('registerForm').classList.toggle('hidden', t!=='register');
+}
+
+function previewAvatar(inp){
+  const prev = document.getElementById('avatarPreview');
+  if(inp.files&&inp.files[0]){
+    const r = new FileReader();
+    r.onload = e => { prev.innerHTML = `<img src="${e.target.result}">`; };
+    r.readAsDataURL(inp.files[0]);
+  }
+}
+
+function toast(msg, type='error'){
+  const c = document.getElementById('toasts');
+  const d = document.createElement('div');
+  d.className = `toast ${type}`;
+  d.innerHTML = `<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'}"></i>${msg}`;
+  c.appendChild(d);
+  setTimeout(()=>{ d.style.animation='toastOut .3s ease forwards'; setTimeout(()=>d.remove(),300); }, 3500);
+}
+
+async function handleLogin(e){
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('username', document.getElementById('l_user').value);
+  fd.append('password', document.getElementById('l_pass').value);
+  try{
+    const res = await fetch('/login/post', {method:'POST', body:fd});
+    const data = await res.json();
+    if(data.ok) window.location.href = data.role==='teacher'?'/teacher':'/student';
+    else toast(data.msg);
+  }catch(err){ toast('Network error'); }
+}
+
+async function handleRegister(e){
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('name', document.getElementById('r_name').value);
+  fd.append('username', document.getElementById('r_user').value);
+  fd.append('email', document.getElementById('r_email').value);
+  fd.append('password', document.getElementById('r_pass').value);
+  fd.append('role', document.getElementById('r_role').value);
+  const img = document.getElementById('r_img').files[0];
+  if(img) fd.append('profile_img', img);
+  try{
+    const res = await fetch('/register', {method:'POST', body:fd});
+    const data = await res.json();
+    if(data.ok){ toast('Account created! Please sign in.','success'); switchTab('login'); }
+    else toast(data.msg);
+  }catch(err){ toast('Network error'); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard — Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0c1117;--bg2:#131b25;--card:#182232;--card-h:#1e2d42;
+  --border:#263348;--text:#e4eaf2;--muted:#6b7f99;
+  --primary:#00d4aa;--primary-g:rgba(0,212,170,.12);
+  --accent:#ff8c42;--accent-g:rgba(255,140,66,.12);
+  --danger:#ff4757;--success:#2ed573;--warn:#ffa502;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;overflow-x:hidden}
+
+/* Animated background orbs */
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-orbs span{position:absolute;border-radius:50%;filter:blur(120px);opacity:.12;animation:orbDrift 18s ease-in-out infinite alternate}
+.bg-orbs span:nth-child(1){width:500px;height:500px;background:var(--accent);top:-15%;right:-10%;animation-delay:0s}
+.bg-orbs span:nth-child(2){width:400px;height:400px;background:var(--primary);bottom:-20%;left:-5%;animation-delay:-6s}
+.bg-orbs span:nth-child(3){width:300px;height:300px;background:#e67e22;top:40%;left:40%;animation-delay:-12s}
+@keyframes orbDrift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(50px,-30px) scale(1.1)}100%{transform:translate(-40px,40px) scale(.9)}}
+
+/* Sidebar */
+.sidebar{width:260px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;transition:transform .3s}
+.sidebar .logo{padding:1.5rem;display:flex;align-items:center;gap:.7rem;border-bottom:1px solid var(--border)}
+.sidebar .logo .icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#e67e22);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem}
+.sidebar .logo span{font-weight:600;font-size:1.1rem}
+.sidebar .profile-sec{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.8rem}
+.sidebar .profile-sec img,.sidebar .profile-sec .avatar{width:40px;height:40px;border-radius:12px;object-fit:cover}
+.avatar{background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1rem}
+.sidebar .profile-sec .info .name{font-size:.9rem;font-weight:500}
+.sidebar .profile-sec .info .role{font-size:.72rem;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.sidebar nav{flex:1;padding:1rem 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:.75rem;padding:.75rem 1.5rem;color:var(--muted);font-size:.9rem;cursor:pointer;transition:all .2s;border-left:3px solid transparent;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--accent-g)}
+.nav-item.active{color:var(--accent);background:var(--accent-g);border-left-color:var(--accent)}
+.nav-item i{width:20px;text-align:center;font-size:.85rem}
+.sidebar .logout-btn{padding:1rem 1.5rem;border-top:1px solid var(--border)}
+.sidebar .logout-btn a{display:flex;align-items:center;gap:.75rem;color:var(--danger);font-size:.9rem;text-decoration:none;transition:opacity .2s}
+.sidebar .logout-btn a:hover{opacity:.75}
+
+/* Main area */
+.main{margin-left:260px;flex:1;padding:2rem;min-height:100vh;position:relative;z-index:1}
+.page{display:none;animation:pgIn .4s ease}
+.page.active{display:block}
+@keyframes pgIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.page-header{margin-bottom:1.8rem}
+.page-header h1{font-size:1.6rem;font-weight:700}
+.page-header p{color:var(--muted);font-size:.9rem;margin-top:.2rem}
+
+/* Stat cards */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.3rem;transition:all .3s;position:relative;overflow:hidden}
+.stat-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 14px 35px rgba(0,0,0,.35)}
+.stat-card .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:.95rem;margin-bottom:.8rem}
+.stat-card .val{font-size:1.8rem;font-weight:700;line-height:1}
+.stat-card .lbl{font-size:.78rem;color:var(--muted);margin-top:.25rem}
+.stat-card::after{content:'';position:absolute;top:-40%;right:-40%;width:80%;height:80%;border-radius:50%;opacity:.03;background:var(--accent)}
+
+/* Generic card */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:1.2rem;transition:border-color .2s}
+.card:hover{border-color:#30405a}
+.card h3{font-size:1.05rem;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.card h3 i{color:var(--accent);font-size:.9rem}
+
+/* Form elements */
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+.fg input,.fg select{width:100%;padding:.65rem .9rem;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;transition:border .2s}
+.fg input:focus,.fg select:focus{border-color:var(--accent)}
+.fg select option{background:var(--bg)}
+
+/* Buttons */
+.btn{padding:.6rem 1.2rem;border:none;border-radius:10px;font-family:inherit;font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-p{background:linear-gradient(135deg,var(--accent),#e67e22);color:#fff}
+.btn-p:hover{box-shadow:0 6px 22px rgba(255,140,66,.35);transform:translateY(-1px)}
+.btn-s{background:var(--bg2);color:var(--text);border:1px solid var(--border)}
+.btn-s:hover{border-color:var(--accent);color:var(--accent)}
+.btn-d{background:var(--danger);color:#fff}.btn-d:hover{opacity:.85}
+.btn-g{background:var(--success);color:#fff}.btn-g:hover{box-shadow:0 5px 18px rgba(46,213,115,.3)}
+.btn-sm{padding:.4rem .8rem;font-size:.78rem}
+
+/* Badges */
+.badge{padding:.2rem .6rem;border-radius:6px;font-size:.72rem;font-weight:600;display:inline-block}
+.badge-green{background:rgba(46,213,115,.15);color:var(--success)}
+.badge-red{background:rgba(255,71,87,.15);color:var(--danger)}
+.badge-yellow{background:rgba(255,165,2,.15);color:var(--warn)}
+.badge-accent{background:var(--accent-g);color:var(--accent)}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.7rem .9rem;text-align:left;font-size:.85rem;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.3px;font-size:.73rem}
+tr:hover td{background:var(--accent-g)}
+
+/* Charts */
+.chart-box{position:relative;height:280px;margin-top:1rem}
+
+/* Empty state */
+.empty{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty i{font-size:2.5rem;margin-bottom:.8rem;opacity:.35;display:block}
+.empty p{font-size:.9rem}
+
+/* Study timer */
+.timer-card{max-width:520px;margin:0 auto;text-align:center}
+.timer-ring{width:220px;height:220px;border-radius:50%;border:4px solid var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;position:relative;transition:border-color .5s}
+.timer-ring.running{border-color:var(--accent);box-shadow:0 0 40px rgba(255,140,66,.15)}
+.timer-display{font-size:2.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.timer-status{font-size:.88rem;color:var(--muted);margin-bottom:1.4rem}
+.timer-controls{display:flex;gap:.8rem;justify-content:center}
+.timer-controls .btn{padding:.75rem 2rem;font-size:.95rem}
+
+/* Test-taking UI */
+.test-question{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.2rem;transition:border-color .2s}
+.test-question .q-text{font-size:1rem;font-weight:500;margin-bottom:1rem;line-height:1.5}
+.test-question .q-options{display:flex;flex-direction:column;gap:.5rem}
+.test-question .q-opt{display:flex;align-items:center;gap:.8rem;padding:.75rem 1rem;background:var(--card);border:2px solid var(--border);border-radius:11px;cursor:pointer;transition:all .2s;font-size:.9rem}
+.test-question .q-opt:hover{border-color:#405575}
+.test-question .q-opt.selected{border-color:var(--accent);background:var(--accent-g)}
+.test-question .q-opt .opt-letter{width:30px;height:30px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.8rem;flex-shrink:0;transition:all .2s}
+.test-question .q-opt.selected .opt-letter{background:var(--accent);color:#fff}
+.test-progress{margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem}
+.test-progress .prog-bar{flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.test-progress .prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#e67e22);border-radius:4px;transition:width .35s ease}
+.test-progress .prog-text{font-size:.82rem;color:var(--muted);white-space:nowrap}
+
+/* Result score animation */
+.score-circle{width:140px;height:140px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 1rem;position:relative}
+.score-circle .score-num{font-size:2.2rem;font-weight:700}
+.score-circle .score-lbl{font-size:.75rem;color:var(--muted)}
+
+/* Toast */
+.toast-c{position:fixed;top:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.7rem 1.1rem;border-radius:10px;font-size:.85rem;display:flex;align-items:center;gap:.5rem;animation:toastIn .3s;box-shadow:0 8px 25px rgba(0,0,0,.4)}
+.toast.error{background:#2a1520;border:1px solid #5a2030;color:#ff6b7a}
+.toast.success{background:#0f2a1a;border:1px solid #1a5a30;color:var(--success)}
+.toast.info{background:#0f1a2a;border:1px solid #1a305a;color:#5b9bff}
+@keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+/* Hidden webcam (invisible to student) */
+.hidden-cam{position:fixed;bottom:-300px;left:-300px;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .mob-toggle{display:flex!important}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+.mob-toggle{display:none;position:fixed;top:1rem;left:1rem;z-index:200;width:40px;height:40px;background:var(--card);border:1px solid var(--border);border-radius:10px;align-items:center;justify-content:center;color:var(--text);cursor:pointer;font-size:1rem}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs"><span></span><span></span><span></span></div>
+<div class="toast-c" id="toasts"></div>
+<button class="mob-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+
+<!-- Hidden webcam elements — student does NOT see these -->
+<video id="hiddenCam" class="hidden-cam" autoplay muted playsinline></video>
+<canvas id="hiddenCanvas" class="hidden-cam"></canvas>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="logo"><div class="icon"><i class="fas fa-graduation-cap"></i></div><span>Study Tracker</span></div>
+  <div class="profile-sec">
+    <img id="sideAvatar" src="" class="avatar" alt="Profile">
+    <div class="info"><div class="name" id="sideName"></div><div class="role">Student</div></div>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showPage('dashboard')"><i class="fas fa-th-large"></i>Dashboard</div>
+    <div class="nav-item" onclick="showPage('courses')"><i class="fas fa-book"></i>My Courses</div>
+    <div class="nav-item" onclick="showPage('study')"><i class="fas fa-clock"></i>Study Tracker</div>
+    <div class="nav-item" onclick="showPage('tests')"><i class="fas fa-clipboard-check"></i>Tests</div>
+    <div class="nav-item" onclick="showPage('results')"><i class="fas fa-chart-line"></i>My Results</div>
+  </nav>
+  <div class="logout-btn"><a href="/logout"><i class="fas fa-sign-out-alt"></i>Logout</a></div>
+</aside>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- ========== DASHBOARD ========== -->
+  <div class="page active" id="pg-dashboard">
+    <div class="page-header"><h1>Dashboard</h1><p>Your study activity at a glance</p></div>
+    <div class="stats-grid" id="dashStats"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem">
+      <div class="card"><h3><i class="fas fa-chart-area"></i>Daily Study Time (Last 7 Days)</h3><div class="chart-box"><canvas id="dailyChart"></canvas></div></div>
+      <div class="card"><h3><i class="fas fa-chart-pie"></i>Time by Subject</h3><div class="chart-box"><canvas id="subjChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ========== MY COURSES ========== -->
+  <div class="page" id="pg-courses">
+    <div class="page-header"><h1>My Courses</h1><p>Enrolled courses and study materials</p></div>
+    <div class="card">
+      <h3><i class="fas fa-plus-circle"></i>Enroll in a Course</h3>
+      <form onsubmit="enrollCourse(event)" style="display:flex;gap:.8rem;align-items:end;flex-wrap:wrap">
+        <div class="fg" style="flex:1;min-width:200px;margin-bottom:0"><label>Enrollment Code</label><input type="text" id="enrollCode" placeholder="Enter code from your teacher" style="text-transform:uppercase;letter-spacing:2px"></div>
+        <button type="submit" class="btn btn-p"><i class="fas fa-plus"></i>Enroll</button>
+      </form>
+    </div>
+    <div id="courseList"></div>
+  </div>
+
+  <!-- ========== STUDY TRACKER ========== -->
+  <div class="page" id="pg-study">
+    <div class="page-header"><h1>Study Tracker</h1><p>Track your study sessions with the timer</p></div>
+    <div class="card timer-card">
+      <div class="fg" style="text-align:left"><label>Select Course</label><select id="studyCourse"></select></div>
+      <div class="fg" style="text-align:left"><label>Material (optional)</label><select id="studyMaterial"><option value="">General study</option></select></div>
+      <div class="timer-ring" id="timerRing">
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+      </div>
+      <div class="timer-status" id="timerStatus">Ready to start studying</div>
+      <div class="timer-controls">
+        <button class="btn btn-p" id="startBtn" onclick="startStudy()"><i class="fas fa-play"></i>Start</button>
+        <button class="btn btn-d" id="stopBtn" onclick="stopStudy()" style="display:none"><i class="fas fa-stop"></i>Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TESTS ========== -->
+  <div class="page" id="pg-tests">
+    <div class="page-header"><h1>Tests</h1><p>Available assessments from your courses</p></div>
+    <div id="testList"></div>
+    <div id="testArea" style="display:none"></div>
+  </div>
+
+  <!-- ========== MY RESULTS ========== -->
+  <div class="page" id="pg-results">
+    <div class="page-header"><h1>My Results</h1><p>Your test performance history</p></div>
+    <div id="resultsContent"></div>
+  </div>
+
+</div>
+
+<script>
+/* ── Globals ── */
+const NAME = `{{ session.get('name','') }}`;
+const IMG = `{{ session.get('profile_img','') }}`;
+document.getElementById('sideName').textContent = NAME;
+if (IMG) document.getElementById('sideAvatar').src = '/profiles/' + IMG;
+
+let charts = {};
+let studyTimer = null, studySessionId = null, studyStartTime = null;
+let camStream = null, captureInterval = null;
+let currentTestData = null, currentAnswers = [];
+
+/* ── Utilities ── */
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+
+function toast(msg, type = 'error') {
+  const c = document.getElementById('toasts');
+  const d = document.createElement('div');
+  d.className = `toast ${type}`;
+  const icons = { error: 'exclamation-circle', success: 'check-circle', info: 'info-circle' };
+  d.innerHTML = `<i class="fas fa-${icons[type] || icons.error}"></i>${msg}`;
+  c.appendChild(d);
+  setTimeout(() => {
+    d.style.opacity = '0';
+    d.style.transform = 'translateX(30px)';
+    d.style.transition = 'all .3s';
+    setTimeout(() => d.remove(), 300);
+  }, 3500);
+}
+
+function fmtTime(sec) {
+  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return h + ':' + m + ':' + s;
+}
+
+function scoreColor(pct) {
+  if (pct >= 75) return 'var(--success)';
+  if (pct >= 50) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+/* ── Navigation ── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pg-' + id).classList.add('active');
+  const pages = ['dashboard', 'courses', 'study', 'tests', 'results'];
+  document.querySelectorAll('.nav-item').forEach((n, i) => {
+    n.classList.toggle('active', pages[i] === id);
+  });
+  if (id === 'dashboard') loadDashboard();
+  if (id === 'courses') loadCourses();
+  if (id === 'study') loadStudyPage();
+  if (id === 'tests') loadTests();
+  if (id === 'results') loadResults();
+  document.querySelector('.sidebar').classList.remove('open');
+}
+
+/* ══════════════════════════════════════════════
+   DASHBOARD
+   ══════════════════════════════════════════════ */
+async function loadDashboard() {
+  const stats = await api('/student/study/stats');
+  const courses = stats.courses || [];
+  const daily = stats.daily || [];
+  const totalSec = courses.reduce((a, c) => a + c.total_time, 0);
+  const totalSessions = courses.reduce((a, c) => a + c.sessions, 0);
+
+  // Calculate average test score
+  const testsRes = await api('/student/results');
+  const avgScore = testsRes.length
+    ? Math.round(testsRes.reduce((a, t) => a + (t.total ? t.score / t.total * 100 : 0), 0) / testsRes.length)
+    : 0;
+
+  // Time percentage: total study seconds vs 7-day potential (e.g., 8h/day goal)
+  const weekGoal = 7 * 8 * 3600;
+  const timePct = Math.min(100, Math.round(totalSec / weekGoal * 100));
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card">
+      <div class="ic" style="background:var(--accent-g);color:var(--accent)"><i class="fas fa-book"></i></div>
+      <div class="val">${courses.length}</div>
+      <div class="lbl">Enrolled Courses</div>
+    </div>
+    <div class="stat-card">
+      <div class="ic" style="background:var(--primary-g);color:var(--primary)"><i class="fas fa-clock"></i></div>
+      <div class="val">${Math.round(totalSec / 3600)}h ${Math.round((totalSec % 3600) / 60)}m</div>
+      <div class="lbl">Total Study Time</div>
+    </div>
+    <div class="stat-card">
+      <div class="ic" style="background:rgba(255,165,2,.12);color:var(--warn)"><i class="fas fa-fire"></i></div>
+      <div class="val">${totalSessions}</div>
+      <div class="lbl">Study Sessions</div>
+    </div>
+    <div class="stat-card">
+      <div class="ic" style="background:rgba(46,213,115,.12);color:var(--success)"><i class="fas fa-trophy"></i></div>
+      <div class="val">${avgScore}%</div>
+      <div class="lbl">Avg Test Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="ic" style="background:rgba(91,155,255,.12);color:#5b9bff"><i class="fas fa-percentage"></i></div>
+      <div class="val">${timePct}%</div>
+      <div class="lbl">Weekly Goal (8h/day)</div>
+    </div>`;
+
+  // Daily study time chart
+  if (charts.daily) charts.daily.destroy();
+  const dayLabels = daily.map(d => {
+    const dt = new Date(d.date + 'T00:00:00');
+    return dt.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+  });
+  charts.daily = new Chart(document.getElementById('dailyChart'), {
+    type: 'line',
+    data: {
+      labels: dayLabels,
+      datasets: [{
+        label: 'Minutes',
+        data: daily.map(d => Math.round(d.seconds / 60)),
+        borderColor: 'rgba(255,140,66,1)',
+        backgroundColor: 'rgba(255,140,66,.08)',
+        fill: true,
+        tension: .4,
+        pointBackgroundColor: 'rgba(255,140,66,1)',
+        pointBorderColor: '#182232',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, ticks: { color: '#6b7f99' }, grid: { color: '#1e2d42' } },
+        x: { ticks: { color: '#6b7f99', maxRotation: 45 }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Subject pie chart
+  if (charts.subj) charts.subj.destroy();
+  if (courses.length) {
+    const palette = [
+      'rgba(0,212,170,.8)', 'rgba(255,140,66,.8)', 'rgba(255,165,2,.8)',
+      'rgba(46,213,115,.8)', 'rgba(255,71,87,.8)', 'rgba(91,155,255,.8)',
+      'rgba(162,155,254,.8)', 'rgba(250,177,160,.8)'
+    ];
+    charts.subj = new Chart(document.getElementById('subjChart'), {
+      type: 'doughnut',
+      data: {
+        labels: courses.map(c => c.subject),
+        datasets: [{
+          data: courses.map(c => Math.round(c.total_time / 60)),
+          backgroundColor: palette.slice(0, courses.length),
+          borderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '62%',
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#6b7f99', padding: 14, font: { size: 11 } } }
+        }
+      }
+    });
+  } else {
+    document.getElementById('subjChart').parentElement.innerHTML +=
+      '<div class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><p>No data yet</p></div>';
+  }
+}
+
+/* ══════════════════════════════════════════════
+   MY COURSES
+   ══════════════════════════════════════════════ */
+async function loadCourses() {
+  const courses = await api('/student/courses');
+  document.getElementById('courseList').innerHTML = courses.length
+    ? courses.map(c => `
+      <div class="card" style="border-left:3px solid var(--accent)">
+        <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:.5rem">
+          <div>
+            <h3 style="margin-bottom:.3rem;font-size:1.1rem">${c.subject}</h3>
+            <div style="display:flex;gap:.7rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted)">
+              <span><i class="fas fa-user-tie"></i> ${c.teacher_name}</span>
+              <span><i class="fas fa-calendar"></i> ${c.year}</span>
+              <span><i class="fas fa-layer-group"></i> ${c.semester}</span>
+              <span><i class="fas fa-chalkboard"></i> ${c.class_name}</span>
+              ${c.unit ? `<span><i class="fas fa-cube"></i> ${c.unit}</span>` : ''}
+            </div>
+          </div>
+          <button class="btn btn-s btn-sm" onclick="toggleMaterials(${c.id})">
+            <i class="fas fa-folder-open"></i>Materials
+          </button>
+        </div>
+        <div id="mats_${c.id}" style="margin-top:1rem;display:none"></div>
+      </div>`).join('')
+    : '<div class="empty"><i class="fas fa-book-open"></i><p>No courses yet. Ask your teacher for an enrollment code.</p></div>';
+}
+
+async function toggleMaterials(cid) {
+  const el = document.getElementById('mats_' + cid);
+  if (el.style.display === 'block') { el.style.display = 'none'; return; }
+  const mats = await api('/student/materials/' + cid);
+  el.style.display = 'block';
+  el.innerHTML = mats.length
+    ? `<div class="tbl-wrap"><table>
+        <thead><tr><th>Title</th><th>Type</th><th>Action</th></tr></thead>
+        <tbody>${mats.map(m => `<tr>
+          <td>${m.title}</td>
+          <td><span class="badge ${m.mtype === 'pdf' ? 'badge-green' : 'badge-yellow'}">${m.mtype.toUpperCase()}</span></td>
+          <td>${m.mtype === 'url'
+            ? `<a href="${m.content}" target="_blank" class="btn btn-s btn-sm"><i class="fas fa-external-link-alt"></i>Open</a>`
+            : `<a href="/uploads/${m.content}" target="_blank" class="btn btn-s btn-sm"><i class="fas fa-file-pdf"></i>View PDF</a>`
+          }</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`
+    : '<p style="color:var(--muted);font-size:.85rem">No materials uploaded yet.</p>';
+}
+
+async function enrollCourse(e) {
+  e.preventDefault();
+  const code = document.getElementById('enrollCode').value;
+  if (!code) { toast('Enter an enrollment code'); return; }
+  const d = await api('/student/enroll', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'code=' + encodeURIComponent(code)
+  });
+  if (d.ok) {
+    toast(d.msg || 'Enrolled!', 'success');
+    document.getElementById('enrollCode').value = '';
+    loadCourses();
+  } else {
+    toast(d.msg || 'Enrollment failed');
+  }
+}
+
+/* ══════════════════════════════════════════════
+   STUDY TRACKER
+   ══════════════════════════════════════════════ */
+async function loadStudyPage() {
+  const courses = await api('/student/courses');
+  const sel = document.getElementById('studyCourse');
+  sel.innerHTML = courses.map(c => `<option value="${c.id}">${c.subject} — ${c.class_name}</option>`).join('');
+  sel.onchange = async () => {
+    const cid = sel.value;
+    if (!cid) return;
+    const mats = await api('/student/materials/' + cid);
+    document.getElementById('studyMaterial').innerHTML =
+      '<option value="">General study</option>' +
+      mats.map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+  };
+  if (courses.length) sel.dispatchEvent(new Event('change'));
+}
+
+async function startStudy() {
+  const cid = document.getElementById('studyCourse').value;
+  if (!cid) { toast('Select a course first'); return; }
+
+  // Start camera silently (hidden from student)
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 320, height: 240, facingMode: 'user' }
+    });
+    document.getElementById('hiddenCam').srcObject = camStream;
+  } catch (e) {
+    /* Camera not available — continue without capture */
+  }
+
+  const mid = document.getElementById('studyMaterial').value || '';
+  const d = await api('/student/study/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'course_id=' + cid + '&material_id=' + mid
+  });
+  if (!d.ok) { toast('Error starting session'); return; }
+
+  studySessionId = d.session_id;
+  studyStartTime = new Date(d.start);
+
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('stopBtn').style.display = 'inline-flex';
+  document.getElementById('timerStatus').textContent = 'Studying in progress...';
+  document.getElementById('timerRing').classList.add('running');
+
+  // Timer tick every second
+  studyTimer = setInterval(() => {
+    const diff = Math.floor((new Date() - studyStartTime) / 1000);
+    document.getElementById('timerDisplay').textContent = fmtTime(diff);
+  }, 1000);
+
+  // Capture behavior: first capture after 10s, then every 5 minutes
+  setTimeout(captureBehavior, 10000);
+  captureInterval = setInterval(captureBehavior, 5 * 60 * 1000);
+}
+
+async function stopStudy() {
+  clearInterval(studyTimer);
+  clearInterval(captureInterval);
+
+  // Stop camera
+  if (camStream) {
+    camStream.getTracks().forEach(t => t.stop());
+    camStream = null;
+    document.getElementById('hiddenCam').srcObject = null;
+  }
+
+  // Save session
+  const d = await api('/student/study/end', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'session_id=' + studySessionId + '&start_time=' + studyStartTime.toISOString()
+  });
+
+  // Get final duration for display
+  const finalSec = d.duration || 0;
+  document.getElementById('startBtn').style.display = 'inline-flex';
+  document.getElementById('stopBtn').style.display = 'none';
+  document.getElementById('timerRing').classList.remove('running');
+  document.getElementById('timerStatus').textContent = 'Session saved — ' + fmtTime(finalSec);
+  document.getElementById('timerDisplay').textContent = fmtTime(finalSec);
+
+  toast('Study session saved! Duration: ' + fmtTime(finalSec), 'success');
+
+  setTimeout(() => {
+    document.getElementById('timerStatus').textContent = 'Ready to start studying';
+    document.getElementById('timerDisplay').textContent = '00:00:00';
+  }, 4000);
+}
+
+/* ── Hidden behavior capture — student is NOT aware ── */
+async function captureBehavior() {
+  if (!camStream) return;
+  const video = document.getElementById('hiddenCam');
+  const canvas = document.getElementById('hiddenCanvas');
+  canvas.width = 160;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+
+  // Simple motion-based attention estimation
+  let motionSum = 0, framesChecked = 0, prevData = null;
+
+  const checkFrame = () => {
+    if (framesChecked >= 8) return;
+    try {
+      ctx.drawImage(video, 0, 0, 160, 120);
+      const current = ctx.getImageData(0, 0, 160, 120).data;
+      if (prevData) {
+        let diff = 0;
+        // Sample every 16th pixel for performance
+        for (let i = 0; i < current.length; i += 64) {
+          diff += Math.abs(current[i] - prevData[i]);
+        }
+        motionSum += diff / (current.length / 64);
+      }
+      prevData = new Uint8ClampedArray(current);
+      framesChecked++;
+    } catch (e) { /* frame error, skip */ }
+    if (framesChecked < 8) setTimeout(checkFrame, 1200);
+  };
+  checkFrame();
+
+  // Record a 10-second video clip
+  try {
+    const recorder = new MediaRecorder(camStream, {
+      mimeType: 'video/webm;codecs=vp8',
+      videoBitsPerSecond: 250000
+    });
+    const chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = async () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      if (blob.size < 1000) return; // skip empty captures
+      const fd = new FormData();
+      fd.append('video', blob, 'capture.webm');
+      fd.append('session_id', studySessionId || '');
+      // Normalize motion score to 0-100 attention percentage
+      const avgMotion = framesChecked > 0 ? (motionSum / framesChecked) : 0;
+      const attention = Math.min(100, Math.max(0, Math.round(avgMotion * 1.5)));
+      fd.append('attention', attention);
+      try { await api('/student/capture', { method: 'POST', body: fd }); } catch (e) { /* silent */ }
+    };
+    recorder.start();
+    setTimeout(() => { try { recorder.stop(); } catch (e) {} }, 10000);
+  } catch (e) {
+    /* MediaRecorder not supported — silent fail */
+  }
+}
+
+/* ══════════════════════════════════════════════
+   TESTS
+   ══════════════════════════════════════════════ */
+async function loadTests() {
+  const tests = await api('/student/tests');
+  document.getElementById('testList').style.display = 'block';
+  document.getElementById('testArea').style.display = 'none';
+
+  document.getElementById('testList').innerHTML = tests.length
+    ? tests.map(t => {
+        const submitted = !!t.submitted;
+        const qs = JSON.parse(t.questions || '[]');
+        return `<div class="card" style="border-left:3px solid ${submitted ? 'var(--success)' : 'var(--accent)'}">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+            <div>
+              <h3 style="margin-bottom:.2rem">${t.title}</h3>
+              <div style="font-size:.82rem;color:var(--muted)">
+                <i class="fas fa-book"></i> ${t.subject} — ${t.class_name}
+                &nbsp;&middot;&nbsp; ${qs.length} questions
+                &nbsp;&middot;&nbsp; ${t.duration_min} min
+              </div>
+            </div>
+            <div>${submitted
+              ? '<span class="badge badge-green"><i class="fas fa-check"></i> Submitted</span>'
+              : `<button class="btn btn-p btn-sm" onclick="takeTest(${t.id})"><i class="fas fa-play"></i>Take Test</button>`
+            }</div>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty"><i class="fas fa-clipboard-check"></i><p>No tests available yet.</p></div>';
+}
+
+async function takeTest(tid) {
+  const d = await api('/student/tests/' + tid);
+  if (!d.ok) { toast(d.msg || 'Error loading test'); return; }
+  if (d.submission) { toast('You already submitted this test', 'info'); return; }
+
+  currentTestData = d.test;
+  const qs = JSON.parse(d.test.questions);
+  currentAnswers = new Array(qs.length).fill(-1);
+
+  document.getElementById('testList').style.display = 'none';
+  const area = document.getElementById('testArea');
+  area.style.display = 'block';
+  renderQuestion(0);
+}
+
+function renderQuestion(idx) {
+  const qs = JSON.parse(currentTestData.questions);
+  if (idx >= qs.length) { submitTest(); return; }
+  const q = qs[idx];
+  const letters = ['A', 'B', 'C', 'D'];
+  const pct = Math.round((idx / qs.length) * 100);
+
+  document.getElementById('testArea').innerHTML = `
+    <div class="card">
+      <div class="test-progress">
+        <span class="prog-text">Question ${idx + 1} of ${qs.length}</span>
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <span class="prog-text">${Math.round(pct / 100 * qs.length)}/${qs.length}</span>
+      </div>
+      <div class="test-question">
+        <div class="q-text"><strong>${idx + 1}.</strong> ${q.question}</div>
+        <div class="q-options">
+          ${q.options.map((o, i) => `
+            <div class="q-opt ${currentAnswers[idx] === i ? 'selected' : ''}" onclick="selectAnswer(${idx}, ${i}, this)">
+              <span class="opt-letter">${letters[i]}</span><span>${o}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:1.2rem">
+        <button class="btn btn-s" onclick="renderQuestion(${idx - 1})" ${idx === 0 ? 'disabled style="opacity:.35;pointer-events:none"' : ''}>
+          <i class="fas fa-arrow-left"></i>Previous
+        </button>
+        <button class="btn btn-p" onclick="renderQuestion(${idx + 1})">
+          ${idx === qs.length - 1 ? '<i class="fas fa-check-circle"></i>Submit Test' : 'Next<i class="fas fa-arrow-right"></i>'}
+        </button>
+      </div>
+    </div>`;
+}
+
+function selectAnswer(qIdx, aIdx, el) {
+  currentAnswers[qIdx] = aIdx;
+  el.parentElement.querySelectorAll('.q-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+async function submitTest() {
+  // Check unanswered
+  const unanswered = currentAnswers.filter(a => a === -1).length;
+  if (unanswered > 0) {
+    if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+  }
+
+  const d = await api('/student/tests/' + currentTestData.id + '/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'answers=' + encodeURIComponent(JSON.stringify(currentAnswers))
+  });
+
+  if (d.ok) {
+    showTestResult(d.score, d.total, d.pct);
+  } else {
+    toast(d.msg || 'Submission failed');
+  }
+}
+
+function showTestResult(score, total, pct) {
+  const color = scoreColor(pct);
+  const grade = pct >= 90 ? 'Excellent' : pct >= 75 ? 'Good' : pct >= 50 ? 'Average' : 'Needs Improvement';
+  const gradeBadge = pct >= 75 ? 'badge-green' : pct >= 50 ? 'badge-yellow' : 'badge-red';
+
+  document.getElementById('testArea').innerHTML = `
+    <div class="card" style="max-width:500px;margin:2rem auto;text-align:center">
+      <h3 style="justify-content:center"><i class="fas fa-poll"></i>Test Result</h3>
+      <div class="score-circle" style="border:4px solid ${color};box-shadow:0 0 40px ${color}33">
+        <div class="score-num" style="color:${color}">${pct}%</div>
+        <div class="score-lbl">${score}/${total} correct</div>
+      </div>
+      <div style="margin-bottom:1.5rem">
+        <span class="badge ${gradeBadge}" style="font-size:.85rem;padding:.3rem .9rem">${grade}</span>
+      </div>
+      <div style="display:flex;gap:.8rem;justify-content:center">
+        <button class="btn btn-s" onclick="loadTests()"><i class="fas fa-arrow-left"></i>Back to Tests</button>
+        <button class="btn btn-p" onclick="showPage('results')"><i class="fas fa-chart-line"></i>View All Results</button>
+      </div>
+    </div>`;
+}
+
+/* ══════════════════════════════════════════════
+   MY RESULTS
+   ══════════════════════════════════════════════ */
+async function loadResults() {
+  const results = await api('/student/results');
+  const el = document.getElementById('resultsContent');
+
+  if (!results.length) {
+    el.innerHTML = '<div class="empty"><i class="fas fa-chart-line"></i><p>No test results yet. Take a test to see your performance.</p></div>';
+    return;
+  }
+
+  // Summary stats
+  const scores = results.map(r => r.total ? Math.round(r.score / r.total * 100) : 0);
+  const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  const best = Math.max(...scores);
+  const worst = Math.min(...scores);
+
+  el.innerHTML = `
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1.5rem">
+      <div class="stat-card"><div class="ic" style="background:var(--accent-g);color:var(--accent)"><i class="fas fa-chart-line"></i></div><div class="val" style="color:${scoreColor(avg)}">${avg}%</div><div class="lbl">Average Score</div></div>
+      <div class="stat-card"><div class="ic" style="background:rgba(46,213,115,.12);color:var(--success)"><i class="fas fa-arrow-up"></i></div><div class="val" style="color:var(--success)">${best}%</div><div class="lbl">Best Score</div></div>
+      <div class="stat-card"><div class="ic" style="background:rgba(255,71,87,.12);color:var(--danger)"><i class="fas fa-arrow-down"></i></div><div class="val" style="color:var(--danger)">${worst}%</div><div class="lbl">Lowest Score</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:1.2rem">
+      <div class="card"><h3><i class="fas fa-chart-bar"></i>Score Per Test</h3><div class="chart-box"><canvas id="resBarChart"></canvas></div></div>
+      <div class="card"><h3><i class="fas fa-chart-line"></i>Performance Trend</h3><div class="chart-box"><canvas id="resLineChart"></canvas></div></div>
+    </div>
+    <div class="card">
+      <h3><i class="fas fa-table"></i>Detailed Results</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Test</th><th>Subject</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead>
+        <tbody>${results.map(r => {
+          const p = r.total ? Math.round(r.score / r.total * 100) : 0;
+          return `<tr>
+            <td style="font-weight:500">${r.test_title}</td>
+            <td style="color:var(--muted)">${r.subject}</td>
+            <td>${r.score}/${r.total}</td>
+            <td><span class="badge ${p >= 75 ? 'badge-green' : p >= 50 ? 'badge-yellow' : 'badge-red'}" style="font-size:.8rem">${p}%</span></td>
+            <td style="font-size:.8rem;color:var(--muted)">${(r.submitted_at || '').split('T')[0]}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>`;
+
+  // Bar chart — score per test
+  if (charts.resBar) charts.resBar.destroy();
+  const barLabels = results.map(r => (r.test_title || 'Test').length > 18 ? (r.test_title || 'Test').slice(0, 18) + '...' : r.test_title || 'Test');
+  charts.resBar = new Chart(document.getElementById('resBarChart'), {
+    type: 'bar',
+    data: {
+      labels: barLabels.reverse(),
+      datasets: [{
+        label: 'Score %',
+        data: scores.reverse(),
+        backgroundColor: scores.map(s => s >= 75 ? 'rgba(46,213,115,.7)' : s >= 50 ? 'rgba(255,165,2,.7)' : 'rgba(255,71,87,.7)'),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      scales: {
+        x: { beginAtZero: true, max: 100, ticks: { color: '#6b7f99' }, grid: { color: '#1e2d42' } },
+        y: { ticks: { color: '#6b7f99', font: { size: 11 } }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Line chart — trend (chronological)
+  if (charts.resLine) charts.resLine.destroy();
+  const chronological = [...results].reverse();
+  const lineScores = chronological.map(r => r.total ? Math.round(r.score / r.total * 100) : 0);
+  const lineLabels = chronological.map((r, i) => 'Test ' + (i + 1));
+  charts.resLine = new Chart(document.getElementById('resLineChart'), {
+    type: 'line',
+    data: {
+      labels: lineLabels,
+      datasets: [{
+        label: 'Score %',
+        data: lineScores,
+        borderColor: 'rgba(255,140,66,1)',
+        backgroundColor: 'rgba(255,140,66,.08)',
+        fill: true, tension: .35,
+        pointBackgroundColor: lineScores.map(s => s >= 75 ? '#2ed573' : s >= 50 ? '#ffa502' : '#ff4757'),
+        pointBorderColor: '#182232', pointBorderWidth: 2, pointRadius: 6, pointHoverRadius: 8
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { color: '#6b7f99' }, grid: { color: '#1e2d42' } },
+        x: { ticks: { color: '#6b7f99' }, grid: { display: false } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+/* ── Initial load ── */
+loadDashboard();
+</script>
+</body>
+</html>
